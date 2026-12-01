@@ -9,9 +9,15 @@ PER_PAGE = 100  # GitHub's maximum page size, so we make as few calls as possibl
 
 
 def fetch_closed_issues(
-    repo: str, token: str | None = None, max_issues: int = 200
+    repo: str,
+    token: str | None = None,
+    max_issues: int = 5000,
+    created_after: str | None = None,
 ) -> Iterator[dict]:
-    """Yield up to `max_issues` closed issues of `repo` ("owner/name"), newest first."""
+    """Yield closed issues of `repo` ("owner/name"), newest first.
+
+    Stops at `max_issues`, or at the first item created before `created_after` (YYYY-MM-DD).
+    """
     count = 0
     page = 1
     with httpx.Client(headers=github_headers(token), timeout=30) as client:
@@ -33,6 +39,10 @@ def fetch_closed_issues(
                 return
 
             for item in items:
+                # Results are sorted by creation date, so the first item older than the
+                # window means everything after it is older too. ISO dates compare as text.
+                if created_after and item["created_at"][:10] < created_after:
+                    return
                 # This endpoint returns pull requests too. They are not tickets, so skip them.
                 if "pull_request" in item:
                     continue
@@ -47,14 +57,21 @@ def _simplify(item: dict) -> dict:
     """Keep only the fields we need from the raw GitHub issue."""
     return {
         "number": item["number"],
-        "title": item["title"],
-        "body": item["body"] or "",  # GitHub sends null for an empty description
+        "title": _text(item["title"]),
+        "body": _text(item["body"] or ""),  # GitHub sends null for an empty description
         "labels": [label["name"] for label in item["labels"]],
         "comments": item["comments"],  # how many comments; the comments themselves come later
+        # Why it was closed: "completed", "not_planned" or "duplicate" (null on old issues).
+        "state_reason": item.get("state_reason"),
         "created_at": item["created_at"],
         "closed_at": item["closed_at"],
         "url": item["html_url"],
     }
+
+
+def _text(value: str) -> str:
+    """Postgres text columns cannot hold NUL bytes, and a few issues contain them (pasted binary)."""
+    return value.replace("\x00", "")
 
 
 def github_headers(token: str | None) -> dict:

@@ -4,3 +4,5 @@ psycopg[binary]
 pgvector
 python-dotenv
 httpx
+sentence-transformers
+langchain-text-splitters
