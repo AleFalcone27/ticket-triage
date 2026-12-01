@@ -92,7 +92,10 @@ The reference dataset comes from the closed issues held out for evaluation: tick
 ## Status
 
 - [x] Base infrastructure: Postgres with pgvector, API with a health endpoint, and a frontend with chat.
-- [ ] Ingestion of documentation and issues, with the date split.
+- [x] Closed issues fetched from the GitHub API and stored in Postgres (`python -m app.ingest_issues`, run from `backend/`).
+- [ ] Issue comments, which hold the accepted answers.
+- [x] LangGraph documentation downloaded from GitHub and stored in its own Postgres table (`python -m app.ingest_docs`, run from `backend/`).
+- [ ] The date split between indexed and evaluation issues.
 - [ ] LangGraph graph connected to `/api/chat`.
 - [ ] Hybrid search and reranking.
 - [ ] Dataset and evals for retrieval, generation, agent, and security.

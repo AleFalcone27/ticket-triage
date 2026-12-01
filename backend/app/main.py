@@ -1,22 +1,9 @@
-import os
-from pathlib import Path
-
 import psycopg
-from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-# Load the database settings from the .env file at the repository root.
-load_dotenv(Path(__file__).resolve().parents[2] / ".env")
-
-# Connection string for the Postgres container started by docker-compose.yml.
-DATABASE_URL = "postgresql://{user}:{password}@localhost:{port}/{db}".format(
-    user=os.environ["POSTGRES_USER"],
-    password=os.environ["POSTGRES_PASSWORD"],
-    port=os.environ.get("DB_HOST_PORT", "5433"),
-    db=os.environ["POSTGRES_DB"],
-)
+from app.config import DATABASE_URL
 
 app = FastAPI(title="Ticket Triage")
 
